@@ -1,0 +1,66 @@
+{
+	"name": "dfGoldDailyTransactionSummary",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "transaction_valid",
+						"type": "DatasetReference"
+					},
+					"name": "dsSilverTransactions"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "daily_transaction_summary",
+						"type": "DatasetReference"
+					},
+					"name": "sinkGold"
+				}
+			],
+			"transformations": [
+				{
+					"name": "dcCreateTransactionDate"
+				},
+				{
+					"name": "AGGDailyTransactionSummary"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          transaction_id as string,",
+				"          account_id as string,",
+				"          customer_id as string,",
+				"          transaction_type as string,",
+				"          amount as string,",
+				"          transaction_timestamp as string,",
+				"          transaction_status as string,",
+				"          amount_valid as string,",
+				"          type_valid as string,",
+				"          status_valid as string,",
+				"          mandatory_fields_valid as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> dsSilverTransactions",
+				"dsSilverTransactions derive(transaction_date = toDate(transaction_timestamp),",
+				"          amount_decimal = toDecimal(amount)) ~> dcCreateTransactionDate",
+				"dcCreateTransactionDate aggregate(groupBy(transaction_type,",
+				"          transaction_status,",
+				"          transaction_date),",
+				"     transaction_count = count(),",
+				"          total_amount = sum(amount_decimal)) ~> AGGDailyTransactionSummary",
+				"AGGDailyTransactionSummary sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkGold"
+			]
+		}
+	}
+}
