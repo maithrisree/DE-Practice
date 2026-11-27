@@ -1,0 +1,19 @@
+{
+	"name": "broze_transactions",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Excel",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "transactions.csv",
+				"fileSystem": "bronze"
+			}
+		},
+		"schema": []
+	}
+}
