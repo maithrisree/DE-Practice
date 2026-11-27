@@ -1,0 +1,16 @@
+{
+	"name": "bank-workflow",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "9c8a0678-47ed-4020-811b-5d604bab11ca",
+		"tenantId": "496248f1-2115-4bc4-8fa3-cabfea920398"
+	}
+}
