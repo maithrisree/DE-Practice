@@ -1,0 +1,77 @@
+{
+	"name": "dataflow1",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_vitals",
+						"type": "DatasetReference"
+					},
+					"name": "dfHCValidateVitals"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "sink_silver_vitals",
+						"type": "DatasetReference"
+					},
+					"name": "sinkVitals"
+				},
+				{
+					"dataset": {
+						"referenceName": "sink_rejected_vitals",
+						"type": "DatasetReference"
+					},
+					"name": "sinkRejectedVitals"
+				}
+			],
+			"transformations": [
+				{
+					"name": "dcCleanVitals"
+				},
+				{
+					"name": "csValidateVitals"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          vital_id as string,",
+				"          patient_id as string,",
+				"          recorded_at as string,",
+				"          heart_rate_bpm as string,",
+				"          spo2_percent as string,",
+				"          systolic_bp as string,",
+				"          diastolic_bp as string,",
+				"          care_location as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     inferDriftedColumnTypes: true,",
+				"     ignoreNoFilesFound: false) ~> dfHCValidateVitals",
+				"dfHCValidateVitals derive(heart_rate_num = toInteger(heart_rate_bpm),",
+				"          spo2_num = toInteger(spo2_percent),",
+				"          systolic_bp_num = toInteger(systolic_bp),",
+				"          diastolic_bp_num = toInteger(diastolic_bp)) ~> dcCleanVitals",
+				"dcCleanVitals split(!isNull(patient_id)&&!isNull(heart_rate_num)&&heart_rate_num>0&&spo2_num>0&&spo2_num<=100&&!isNull(spo2_num)&& !isNull(systolic_bp_num) && systolic_bp_num > 0 && !isNull(diastolic_bp_num) && diastolic_bp_num > 0,",
+				"     disjoint: false) ~> csValidateVitals@(validVitals, rejectedVitals)",
+				"csValidateVitals@validVitals sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkVitals",
+				"csValidateVitals@rejectedVitals sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkRejectedVitals"
+			]
+		}
+	}
+}
